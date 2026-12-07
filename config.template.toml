@@ -1,0 +1,69 @@
+# cc-connect configuration — Feishu <-> local Claude Code bridge
+# Rendered by cc-connect-feishu/install.mjs. Docs: https://github.com/chenhg5/cc-connect/blob/main/docs/feishu.md
+# After editing this file by hand: cc-connect daemon restart
+
+language = "zh"            # bot messages in Chinese
+data_dir = '{{DATA_DIR}}'   # absolute: the daemon runs from a different cwd
+
+[log]
+level = "debug"             # debug | info | warn | error  (install.mjs reads the session key from the debug log; "info" is fine afterwards)
+
+# -----------------------------------------------------------------------------
+# Project "home": Claude Code with the whole user profile as its workspace.
+# -----------------------------------------------------------------------------
+[[projects]]
+name = "home"
+admin_from = "{{OWNER_OPEN_ID}}"   # who may run /dir, /mode, ... (comma-separated open_id; "*" = everyone in allow_from). Filled in by install.mjs.
+reply_footer = false         # model/effort/tokens/workdir live on the status card
+reset_on_idle_mins = 0       # keep resuming the same Claude Code session however long the idle gap
+
+[projects.agent]
+type = "claudecode"
+
+[projects.agent.options]
+work_dir = '{{HOME}}'      # keep single quotes: progress-reporter.mjs parses this exact line
+mode = "{{MODE}}"              # yolo = bypassPermissions (auto-approve every tool); "default" asks per tool in chat
+
+[projects.display]
+thinking_messages = false     # no thinking bubbles
+tool_messages = false         # no tool-call cards either
+
+# >>> feishu platform (app_id/app_secret are written by `cc-connect feishu setup`; this block is stripped until then)
+[[projects.platforms]]
+type = "feishu"
+
+[projects.platforms.options]
+app_id = "{{APP_ID}}"
+app_secret = "{{APP_SECRET}}"
+allow_from = "{{OWNER_OPEN_ID}}"   # comma-separated open_id; empty = everyone who can see the bot. install.mjs fills in yours.
+enable_feishu_card = true    # cards on: the body streams in-place (typewriter card)
+# <<< feishu platform
+
+# >>> progress reporter: one in-place-updated status card per chat (progress-reporter.mjs)
+[[hooks]]
+event = "message.received"
+type = "command"
+command = '& "{{HOME_FWD}}/.cc-connect/progress-hook.ps1" start'
+async = true
+timeout = 10
+
+[[hooks]]
+event = "message.sent"
+type = "command"
+command = '& "{{HOME_FWD}}/.cc-connect/progress-hook.ps1" stop done'
+
+[[hooks]]
+event = "turn.cancelled"
+type = "command"
+command = '& "{{HOME_FWD}}/.cc-connect/progress-hook.ps1" stop cancel'
+
+[[hooks]]
+event = "session.ended"
+type = "command"
+command = '& "{{HOME_FWD}}/.cc-connect/progress-hook.ps1" stop done'
+
+[[hooks]]
+event = "error"
+type = "command"
+command = '& "{{HOME_FWD}}/.cc-connect/progress-hook.ps1" stop error'
+# <<< progress reporter

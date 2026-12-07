@@ -1,0 +1,14 @@
+# binaries and build output (fetched/verified by build-release.ps1 or by the installer at run time)
+bin/
+dist/
+*.zip
+*.exe
+
+# local runtime state that must never be committed
+*.log
+config.toml
+pending-app.json
+*.bak-*
+console-profile/
+node/
+downloads/

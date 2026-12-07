@@ -1,0 +1,5 @@
+{
+  "intervalSec": 1,
+  "maxMinutes": 120,
+  "heartbeatSec": 5
+}
